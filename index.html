@@ -3647,5 +3647,36 @@
       });
     }
   </script>
+<script type="module">
+      import { initializeApp } from "https://gstatic.com";
+      import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+
+      // 1. Thay bằng thông tin firebaseConfig của bạn
+      const firebaseConfig = {
+        apiKey: "API_KEY_CUA_BAN",
+        databaseURL: "LINK_DATABASE_CUA_BAN",
+        projectId: "PROJECT_ID_CUA_BAN"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+      const dataRef = ref(db, 'duLieuChung');
+
+      // 2. Nối với thẻ HTML trên web của bạn (thay 'id_o_nhap_cua_ban' bằng id thật trong file)
+      const oNhap = document.getElementById('id_o_nhap_cua_ban');
+
+      // Tự động đọc dữ liệu từ thiết bị khác đổ vào ô nhập
+      onValue(dataRef, (snapshot) => {
+        const val = snapshot.val();
+        if (val !== null && oNhap.value !== val) {
+          oNhap.value = val;
+        }
+      });
+
+      // Tự động lưu dữ liệu lên cloud khi bạn gõ
+      oNhap.addEventListener('input', () => {
+        set(dataRef, oNhap.value);
+      });
+    </script>
 </body>
 </html>
