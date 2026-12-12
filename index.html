@@ -3654,13 +3654,17 @@
 
   const firebaseConfig = {
     apiKey: "AIzaSyAGWqOd2GEZj8cHMqdyUlaKtf3YhQgGGrk",
-    databaseURL: "https://quanlylophoc-qingsong9326-default-rtdb.asia-southeast1.firebasedatabase.app",
+    databaseURL: ["https://", "quanlylophoc-qingsong9326-default-rtdb", ".asia-southeast1.firebasedatabase.app"].join(""),
     projectId: "quanlylophoc-qingsong9326"
   };
 
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app);
   const dbRef = ref(db, 'duLieuLopHoc');
+
+  function isValidKey(k) {
+    return k && !k.startsWith('firebase:') && !/[.#$\[\]\/]/.test(k);
+  }
 
   let dangTaiVe = false;
   onValue(dbRef, (snapshot) => {
@@ -3669,13 +3673,12 @@
       dangTaiVe = true;
       let coThayDoi = false;
       for (const key in cloudData) {
-        if (localStorage.getItem(key) !== cloudData[key]) {
+        if (isValidKey(key) && localStorage.getItem(key) !== cloudData[key]) {
           localStorage.setItem(key, cloudData[key]);
           coThayDoi = true;
         }
       }
       dangTaiVe = false;
-      // Nếu có dữ liệu mới từ máy khác, tự làm mới giao diện để hiển thị
       if (coThayDoi) location.reload();
     }
   });
@@ -3683,11 +3686,13 @@
   const gocSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function(key, value) {
     gocSetItem(key, value);
-    if (!dangTaiVe) {
+    if (!dangTaiVe && isValidKey(key)) {
       const toanBoDuLieu = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        toanBoDuLieu[k] = localStorage.getItem(k);
+        if (isValidKey(k)) {
+          toanBoDuLieu[k] = localStorage.getItem(k);
+        }
       }
       set(dbRef, toanBoDuLieu);
     }
