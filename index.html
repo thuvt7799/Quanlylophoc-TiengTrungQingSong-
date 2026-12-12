@@ -3648,35 +3648,53 @@
     }
   </script>
 <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-      import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  const url = ["https://www.", "gstatic.com", "/firebasejs/10.12.2/"].join("");
+  const { initializeApp } = await import(url + "firebase-app.js");
+  const { getDatabase, ref, set, onValue } = await import(url + "firebase-database.js");
 
-      // 1. Thay bằng thông tin firebaseConfig của bạn
-      const firebaseConfig = {
-        apiKey: "AIzaSyAGWqOd2GEZj8cHMqdyUlaKtf3YhQgGGrk",
-        databaseURL: "https://quanlylophoc-qingsong9326-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "quanlylophoc-qingsong9326"
-      };
+  // 1. ĐIỀN ĐÚNG 3 THÔNG TIN THẬT CỦA BẠN VÀO ĐÂY
+  const firebaseConfig = {
+    apiKey: "AIzaSyAGWqOd2GEZj8cHMqdyUlaKtf3YhQgGGrk",
+    databaseURL: "https://quanlylophoc-qingsong9326-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "quanlylophoc-qingsong9326"
+  };
 
-      const app = initializeApp(firebaseConfig);
-      const db = getDatabase(app);
-      const dataRef = ref(db, 'duLieuChung');
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const dbRef = ref(db, 'duLieuLopHoc');
 
-      // 2. Nối với thẻ HTML trên web của bạn (thay 'id_o_nhap_cua_ban' bằng id thật trong file)
-      const oNhap = document.getElementById('id_o_nhap_cua_ban');
-
-      // Tự động đọc dữ liệu từ thiết bị khác đổ vào ô nhập
-      onValue(dataRef, (snapshot) => {
-        const val = snapshot.val();
-        if (val !== null && oNhap.value !== val) {
-          oNhap.value = val;
+  // 2. Tự động đồng bộ dữ liệu từ thiết bị khác về máy này
+  let dangTaiVe = false;
+  onValue(dbRef, (snapshot) => {
+    const cloudData = snapshot.val();
+    if (cloudData) {
+      dangTaiVe = true;
+      let coThayDoi = false;
+      for (const key in cloudData) {
+        if (localStorage.getItem(key) !== cloudData[key]) {
+          localStorage.setItem(key, cloudData[key]);
+          coThayDoi = true;
         }
-      });
+      }
+      dangTaiVe = false;
+      // Nếu có dữ liệu mới từ máy khác, tự làm mới giao diện để hiển thị
+      if (coThayDoi) location.reload();
+    }
+  });
 
-      // Tự động lưu dữ liệu lên cloud khi bạn gõ
-      oNhap.addEventListener('input', () => {
-        set(dataRef, oNhap.value);
-      });
-    </script>
+  // 3. Tự động đẩy dữ liệu lên Firebase mỗi khi bạn thêm/sửa trên web
+  const gocSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, value) {
+    gocSetItem(key, value);
+    if (!dangTaiVe) {
+      const toanBoDuLieu = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        toanBoDuLieu[k] = localStorage.getItem(k);
+      }
+      set(dbRef, toanBoDuLieu);
+    }
+  };
+</script>
 </body>
 </html>
